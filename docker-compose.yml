@@ -1,0 +1,108 @@
+services:
+  app: &app_base
+    image: ${AGRORUTA_IMAGE:-agroruta:local}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: app
+    container_name: agroruta-app
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    environment:
+      APP_NAME: "${APP_NAME:-AgroRuta}"
+      APP_ENV: "${APP_ENV:-local}"
+      APP_DEBUG: "${APP_DEBUG:-true}"
+      APP_URL: "${APP_URL:-http://localhost:8000}"
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: "${DB_DATABASE:-agricultores}"
+      DB_USERNAME: "${DB_USERNAME:-sail}"
+      DB_PASSWORD: "${DB_PASSWORD:-password}"
+      OCTANE_SERVER: frankenphp
+      OCTANE_HTTPS: "false"
+      WATCH: "true"
+      MAIL_MAILER: smtp
+      MAIL_SCHEME: smtp
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+      MAIL_USERNAME: ""
+      MAIL_PASSWORD: ""
+      MAIL_REQUIRE_TLS: "false"
+      MONITORING_ENABLED: "false"
+    volumes:
+      - .:/app
+      - ./docker/php.ini:/usr/local/etc/php/conf.d/zz-agroruta.ini:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/up || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - agroruta-network
+    command: php artisan octane:start --server=frankenphp --host=0.0.0.0 --port=8000 --watch
+
+  worker:
+    <<: *app_base
+    container_name: agroruta-worker
+    ports: []
+    healthcheck:
+      disable: true
+    depends_on:
+      app:
+        condition: service_healthy
+    command: php artisan queue:work --sleep=2 --tries=1 --timeout=180
+
+  scheduler:
+    <<: *app_base
+    container_name: agroruta-scheduler
+    ports: []
+    healthcheck:
+      disable: true
+    depends_on:
+      app:
+        condition: service_healthy
+    command: php artisan schedule:work
+
+  db:
+    image: mysql:8.4
+    container_name: agroruta-db
+    restart: unless-stopped
+    ports:
+      - "${FORWARD_DB_PORT:-3306}:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: "${DB_PASSWORD:-password}"
+      MYSQL_DATABASE: "${DB_DATABASE:-agricultores}"
+      MYSQL_USER: "${DB_USERNAME:-sail}"
+      MYSQL_PASSWORD: "${DB_PASSWORD:-password}"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p${DB_PASSWORD:-password}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - agroruta-network
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: agroruta-mailpit
+    restart: unless-stopped
+    ports:
+      - "${FORWARD_MAILPIT_PORT:-1025}:1025"
+      - "${FORWARD_MAILPIT_DASHBOARD_PORT:-8025}:8025"
+    networks:
+      - agroruta-network
+
+volumes:
+  mysql_data:
+
+networks:
+  agroruta-network:
+    driver: bridge

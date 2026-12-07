@@ -1,0 +1,17 @@
+export const disable: any = () => ({ url: '#', method: 'delete' });
+disable.form = () => ({ action: '#', method: 'delete' });
+export const enable: any = () => ({ url: '#', method: 'post' });
+enable.form = () => ({ action: '#', method: 'post' });
+export const regenerateRecoveryCodes: any = () => ({ url: '#', method: 'post' });
+regenerateRecoveryCodes.form = () => ({ action: '#', method: 'post' });
+export const confirm: any = () => ({ url: '#', method: 'post' });
+confirm.form = () => ({ action: '#', method: 'post' });
+export const qrCode: any = () => ({ url: '#', method: 'get' });
+export const recoveryCodes: any = () => ({ url: '#', method: 'get' });
+export const secretKey: any = () => ({ url: '#', method: 'get' });
+export const store: any = () => ({ url: '#', method: 'post' });
+store.form = () => ({ action: '#', method: 'post' });
+export const destroy: any = () => ({ url: '#', method: 'delete' });
+destroy.form = () => ({ action: '#', method: 'delete' });
+const twoFactor = { disable, enable, regenerateRecoveryCodes, confirm, qrCode, recoveryCodes, secretKey, store, destroy };
+export default twoFactor;
